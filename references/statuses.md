@@ -4,9 +4,10 @@ Exact ClickUp status names, read from the team's sprint lists (`clickup_get_task
 
 | moment | target | status |
 |---|---|---|
-| path approved in start-task | task | `in progress`, only when the task is still in `backlog`, `to do` or `ready (planned)` |
+| task read in start-task (before planning) | task | `in progress`, only when the task is still in `backlog`, `to do` or `ready (planned)` |
 | Draft MR opened (part waits for product answers) | task | stays `in progress` |
 | full MR opened, or a fix round's thread replies posted | task | `in review` |
+| the task goes to `in review` in start-task | every subtask, except `Review` and those already at `in review` or later | `in review` |
 | review starts | Review subtask | `in progress`; when the task has no Review subtask, create one named `Review` assigned to the executor |
 | review with findings (any 🔴 or 🟠 in any MR of the task) | main task | `ready (planned)`; the Review subtask stays open |
 | review with only open 🟣 questions | main task | same as no findings: `ready for qc`; questions go in their own comment |

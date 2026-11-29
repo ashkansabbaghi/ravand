@@ -116,7 +116,7 @@ class PluginStructure(unittest.TestCase):
     def test_manifest(self):
         manifest = json.loads(read(ROOT / ".claude-plugin" / "plugin.json"))
         self.assertEqual(manifest["name"], "ravand")
-        self.assertEqual(manifest["version"], "0.1.0")
+        self.assertEqual(manifest["version"], "0.2.0")
         self.assertTrue(manifest.get("description", "").strip())
 
     def test_skill_frontmatter(self):

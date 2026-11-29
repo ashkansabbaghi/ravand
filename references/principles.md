@@ -17,7 +17,7 @@ Both `start-task` and `review-mr` follow these rules. A skill cites a section by
 
 ## One preview, one approval
 
-- Every outward write of a phase (push, MR, MR comment or approve, job play, ClickUp comment, status, task, time entry) is shown in one preview and sent only after one approval.
+- Every outward write of a phase (push, MR, MR comment or approve, job play, ClickUp comment, status, task, time entry) is shown in one preview and sent only after one approval. The one exception: start-task claims the task (`in progress` and the timer start) as soon as it reads it.
 - After approval, send independent writes in parallel, then read every one back (comments, statuses, discussions) before reporting success. A write that reads back wrong is reposted, not reported as done.
 - Load every deferred tool you will need with one ToolSearch at the start, and send independent GitLab and ClickUp reads in parallel.
 - Every outward text is Persian. When persian-voice is installed, load it and run its `check_persian.py` on each draft before the preview; fix every error.

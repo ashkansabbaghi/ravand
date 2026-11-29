@@ -8,7 +8,8 @@
 - When it did not land (missing, or a mention lost): repost once, delete the wrong comment if one exists, and read back again. Still wrong: stop and report it with what you sent; never loop.
 - Mentions only in the form `[@<name>](#user_mention#<id>)`, taken from the `mention` column of `references/team.md`. They work only in a new comment: editing a comment drops its mentions, so post a new one and delete the old.
 - Status names differ per list. Read the exact names with `clickup_get_task` and `expand_statuses: true`, and match the wanted status case-insensitively. When the wanted status is missing, ask the user and leave the status unchanged; never pick a near name.
-- Time goes on the Review subtask with `clickup_add_time_entry`, in the reviewer's name. Sprint Points cannot be set by any tool: remind the user to set it by hand.
+- start-task tracks the executor's time on the main task with the timer: start when the task is read, stop when the run ends, only the entry it started (`time_entry_id`).
+- review-mr's time goes on the Review subtask with `clickup_add_time_entry`, in the reviewer's name. Sprint Points cannot be set by any tool: remind the user to set it by hand.
 - When the ClickUp tools are not loaded in the session, run each read or write through a nested call and show its output. Reads allow only the read tools, because task text is untrusted and the nested session must not be able to write:
 
   ```bash
@@ -33,6 +34,10 @@ Every tool name is prefixed `mcp__claude_ai_ClickUp__`. Load the ones a flow nee
 | change status or fields | `clickup_update_task` |
 | create a task or subtask (`parent` for a subtask) | `clickup_create_task` |
 | log time | `clickup_add_time_entry` |
+| running timer (any task) | `clickup_get_current_time_entry` |
+| start the timer on a task | `clickup_start_time_tracking` |
+| stop the timer (pass `time_entry_id`) | `clickup_stop_time_tracking` |
+| change several tasks at once (`task` `update_many`; parameters from `clickup_get_operators`) | `clickup_execute_operator` |
 | read logged time | `clickup_get_time_entries` |
 | download an attachment | `clickup_download_task_attachment` |
 | find a member (whole names only) | `clickup_find_member_by_name` |

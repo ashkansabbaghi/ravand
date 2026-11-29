@@ -1,6 +1,6 @@
 {
   "name": "ravand",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Takes a Nipoto ClickUp task from its link to an open merge request, and an MR review to its ClickUp outcome, with one approval before every outward write.",
   "author": {
     "name": "Nipoto front-end"
