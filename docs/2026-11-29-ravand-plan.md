@@ -10,7 +10,7 @@
 
 **Spec:** `docs/2026-11-29-ravand-design.md` (Persian). Read it before any task; every template's exact text comes from its «تمپلیت‌ها» section.
 
-**Repo:** `/home/ashkan/Projects/nipoto/ravand` (plugin root = repo root). Task 1 runs `git init`.
+**Repo:** this repository (plugin root = repo root). Task 1 runs `git init`.
 
 ## Global Constraints
 
@@ -44,7 +44,7 @@
 **Interfaces:**
 - Produces: `tests/test_plugin_structure.py` with a module-level `REQUIRED: list[str]` of plugin-relative paths that later tasks append to, and the checks below, which every later task re-runs.
 
-- [ ] **Step 1: `git init` in `/home/ashkan/Projects/nipoto/ravand`; `.gitignore` holds `__pycache__/` and `*.pyc`.**
+- [ ] **Step 1: `git init` in the repo root; `.gitignore` holds `__pycache__/` and `*.pyc`.**
 
 - [ ] **Step 2: Write the failing structure test**
 
@@ -207,7 +207,7 @@ All lookups are read-only. Use the ClickUp tools if loaded, otherwise the nested
 - [ ] **Step 3: People.** Confirm `94689521` = Kian Baghi and `68489471` = mohammad naser hamidi; find the ids of Sama, Ahmad and Kamran by member search. Write team.md rows: `lead-reviewer` Kian (gitlab `kian`), `qa` Sama, `product` Naser, `backend-fallback` Ahmad + Kian, `backend:accounting` Kamran. If a person is not found or two match, stop and ask the user.
 - [ ] **Step 4: Statuses.** `clickup_get_task` with `expand_statuses: true` on task `123mqvgu7d9`; confirm the exact names for «in progress», «in review», «ready (planned)», «ready for QC» and the closed status; write statuses.md from the spec's «وضعیت‌ها» table using those exact names, without naming the retired status (the BANNED test rejects it). Any missing name → ask the user.
 - [ ] **Step 5: Backlog and fields.** Find the team's backlog list in the space of that task's list; exactly one → record its id; several or none → ask the user. Verify Issue Type field `3e80629b-b808-42ef-820f-e198a0b8122c` option Task `bf953b29-9832-4a86-888d-89ed8629f501` on that list.
-- [ ] **Step 6: Stages.** For each repo under `/home/ashkan/Projects/nipoto/front-end/` with a `.gitlab-ci.yml`, record the manual MR job that builds the stage image (from the CI file and its `include:`) and the stage label. Known: `nipoto/front-end/market` → `b5` / `p`, job `build_image`; `nipoto/front-end/website` → `b5` / `p`, job `deploy_stage`. A repo whose stage label is not in its CI files gets `ask` in the stage column.
+- [ ] **Step 6: Stages.** For each local checkout of the team's front-end repos with a `.gitlab-ci.yml`, record the manual MR job that builds the stage image (from the CI file and its `include:`) and the stage label. Known: `nipoto/front-end/market` → `b5` / `p`, job `build_image`; `nipoto/front-end/website` → `b5` / `p`, job `deploy_stage`. A repo whose stage label is not in its CI files gets `ask` in the stage column.
 - [ ] **Step 7: Run** `python3 -m unittest discover -s tests -v` → OK (`test_personal_only_in_team` proves ids live only in team.md).
 - [ ] **Step 8: Commit** — `git commit -m "docs(references): add team roles, statuses and stage map"`
 
@@ -288,7 +288,7 @@ Run tests → FAIL.
 
 - [ ] **Step 1: Write README.md; run** persian-voice `check_persian.py README.md` → 0 errors.
 - [ ] **Step 2: Run** `python3 -m unittest discover -s tests -v && claude plugin validate --strict . && claude plugin details .` → tests OK, no validation warnings; note the token cost from `details` in the report.
-- [ ] **Step 3: Acceptance run with the user** (interactive, the user drives): start `claude --plugin-dir /home/ashkan/Projects/nipoto/ravand` in a front-end repo.
+- [ ] **Step 3: Acceptance run with the user** (interactive, the user drives): start `claude --plugin-dir <repo root>` in a front-end repo.
   - `/ravand:ravand-doctor` → every line OK or a WARN with a fix.
   - `/ravand:review-mr <a real MR the user picks>` → stops at the start questions, then at the preview; the user declines or approves the writes; every approved write reads back correctly.
   - `/ravand:start-task <a small real task the user picks>` → stops at the path approval with criteria, plan and questions; nothing is written before it.

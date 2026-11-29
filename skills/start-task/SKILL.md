@@ -6,7 +6,7 @@ argument-hint: "<ClickUp task link> [note]"
 
 # start-task
 
-From a ClickUp task link to an open MR, a ClickUp comment and the right status. The run stops at two approval points, the path (step 5) and the final preview (step 8); nothing leaves the machine before its approval.
+From a ClickUp task link to an open MR, a ClickUp comment and the right status. The run stops at two approval points, the path (step 5) and the final preview (step 8); nothing leaves the machine before its approval. Reply to the user in Persian.
 
 ## Shared files
 
@@ -63,7 +63,7 @@ Check these before planning. In each one, work continues on the existing MR bran
 Send one message, then one AskUserQuestion.
 
 - The message holds the plan, the open technical questions and the product questions draft. Write that draft with references/templates/clickup-questions.md: header «### 🟣 سؤال‌های تسک», no MR and sha line, @{product} for product and design questions, @{backend} for backend ones, mentions filled from references/team.md. Show it exactly as it will be posted, after the persian-voice check.
-- The AskUserQuestion: the first question approves the path (approve, approve with changes, stop). The others are the technical questions, the base branch for the new branch (asked, never assumed; offer the targets the repo's recent MRs used) and anything step 3 left unclear. Product questions are never asked here: the executor does not decide them.
+- The AskUserQuestion: the first question approves the path (approve, approve with changes, stop) and says what approving does, for example «با تأیید، کامنت سؤال‌ها در ClickUp ثبت می‌شود و وضعیت تسک in progress می‌شود.» (drop the part that does not apply). The others are the technical questions, the base branch for the new branch (asked, never assumed; offer the targets the repo's recent MRs used) and anything step 3 left unclear. Product questions are never asked here: the executor does not decide them.
 - No branch and no code before the approval.
 - On approval, send in parallel: the questions comment with `clickup_create_comment` (`entity_type: "task"`), and the status `in progress` when references/statuses.md allows it (only from `backlog`, `to do` or `ready (planned)`). Read both back: the comment with `clickup_get_task_comments`, the status with `clickup_get_task`. Keep the comment's link for step 8.
 - The part that waits for product answers is not implemented, and the MR will be a Draft. When the whole task waits on answers, stop after posting the questions and report.

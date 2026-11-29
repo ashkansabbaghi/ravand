@@ -47,7 +47,7 @@ No local checkout of the repo: clone it into the scratchpad first (`glab repo cl
 2. Build `payload.json` as `{"body": "<comment text>", "position": <position.json>}` (write the file with Python `json.dump`, `ensure_ascii=False`).
 3. `glab api -X POST "projects/$P/merge_requests/<iid>/discussions" --input payload.json -H "Content-Type: application/json"`
 
-Lines are new-file line numbers. `start..end` must all be shown in one diff hunk.
+Lines are new-file line numbers. `start..end` must all be shown in one diff hunk. A finding on a removed line takes old-file line numbers and `--side old`.
 
 ## General note when the line is outside the diff
 
@@ -57,7 +57,7 @@ When `mr_position.py` exits 2 (the line is not in any hunk), post a plain MR not
 glab api -X POST "projects/$P/merge_requests/<iid>/notes" -F body=@note.md
 ```
 
-Link form: `https://git.services.iranpage.net/<project>/-/blob/<head_sha>/<path>#L<start>-<end>`.
+Link form: `https://git.services.iranpage.net/<project>/-/blob/<head_sha>/<path>#L<start>-<end>`. For a line that no longer exists in the head (removed, and `--side old` also exits 2), link the base instead: `/-/blob/<base_sha>/<old_path>#L<start>-<end>`.
 
 ## Reply to and resolve a thread
 
@@ -87,7 +87,7 @@ glab mr create --source-branch <branch> --target-branch <target> --title "<title
   --reviewer <lead-reviewer gitlab user from team.md> --label <label> --remove-source-branch --yes
 ```
 
-Add `--draft` when part of the task waits for product answers. The target branch is always asked, never assumed. Label rule: a repo with a `front-end` segment in its path gets `front-end`; for any other repo, ask.
+Add `--draft` when part of the task waits for product answers. The target branch is always asked, never assumed. Label rule: a repo with a `front-end` segment in its path, or under `nipoto/app/`, gets `front-end`; for any other repo, ask.
 
 ## Mark a Draft MR ready
 

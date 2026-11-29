@@ -9,17 +9,19 @@ Read-only. Nothing here writes to GitLab or ClickUp.
 
 ## 1. Machine checks
 
-Run the script next to this plugin's references:
+Run the script from the repo the user works in (it checks their role in that GitLab project), or pass the project as `doctor.sh <group/project>`:
 
 ```bash
-bash "<this skill's base dir>/../../scripts/doctor.sh"
+bash "<this skill's base dir>/../../scripts/doctor.sh" [group/project]
 ```
+
+Shared files are this plugin's, never the user's repo: `references/…` below means `<this skill's base dir>/../../references/clickup.md` and its siblings.
 
 Each line is `OK <check>`, `WARN <check>: <fix>` or `FAIL <check>: <fix>`; exit code 1 means at least one FAIL.
 
 ## 2. ClickUp check
 
-1. Look for the ClickUp tools in this session (names in `references/clickup.md`, section «Tools»); load `clickup_get_task` with ToolSearch if it is deferred.
+1. Look for the ClickUp tools in this session (names in `<this skill's base dir>/../../references/clickup.md`, section «Tools»); load `clickup_get_task` with ToolSearch if it is deferred.
 2. Ask the user for any task link or id they can open (AskUserQuestion only if they did not give one), then call `clickup_get_task` with `workspace_id: "3721928"`.
    - Works: OK.
    - Tools missing: try the nested fallback from `references/clickup.md` «Rules» with the same read. If it works, report WARN with the fix «connect or enable the ClickUp connector for this project; ravand will use the slower fallback meanwhile». If it fails too, FAIL with «connect the ClickUp connector in claude.ai settings, then restart the session».

@@ -12,7 +12,9 @@ Which stage an MR's image lands on, and which pipeline job builds it. `review-mr
 | nipoto/front-end/chat-widget | ask | deploy_stage |
 | nipoto/front-end/telegram-bot | ask | deploy_stage |
 | nipoto/front-end/admin | ask | none: deploys on push to branches `stage0`–`stage3`, no MR job |
-| tetherland-org/front-end/tl-panel | ask | none: deploys on push to branches `test`, `pre`, `stage`, no MR job |
+| tetherland-org/front-end/tl-panel | ask | none: deploys on push to branches `test`, `pre-production`, `stage`, no MR job |
+| nipoto/app/web-app | m.nipoto.pro | deploy_stage |
+| nipoto/app/user-panel | ask | deploy_stage |
 | nipoto/front-end/nipoto-ui | none: a library published to npm | none |
 | * | ask | ask |
 

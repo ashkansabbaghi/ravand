@@ -33,7 +33,27 @@ class BuildPosition(unittest.TestCase):
         p = build_position(MR, DIFFS, "src/a.vue", 13, 13)
         self.assertEqual((p["new_line"], p["old_line"]), (13, 12))
         self.assertEqual(p["line_range"]["start"]["line_code"], f"{h}_12_13")
-        self.assertEqual(p["line_range"]["start"]["type"], "old")
+        self.assertIsNone(p["line_range"]["start"]["type"])  # GitLab's own UI sends null for unchanged lines
+
+    def test_reversed_range_is_normalized(self):
+        self.assertEqual(build_position(MR, DIFFS, "src/a.vue", 12, 11), build_position(MR, DIFFS, "src/a.vue", 11, 12))
+
+    def test_unicode_line_separator_inside_code(self):
+        diffs = [{"old_path": "x.js", "new_path": "x.js",
+                  "diff": "@@ -1,2 +1,3 @@\n a\u2028b\n+C\n d\n"}]
+        p = build_position(MR, diffs, "x.js", 2, 2)
+        hx = hashlib.sha1(b"x.js").hexdigest()
+        self.assertEqual(p["line_range"]["start"]["line_code"], f"{hx}_2_2")
+        self.assertEqual(p["line_range"]["start"]["type"], "new")  # line 2 is the added "C"
+
+    def test_removed_line_on_old_side(self):
+        p = build_position(MR, DIFFS, "src/a.vue", 11, 11, side="old")
+        self.assertEqual((p.get("new_line"), p["old_line"]), (None, 11))
+        self.assertEqual(p["line_range"]["start"], {"line_code": f"{h}_11_11", "type": "old", "old_line": 11, "new_line": None})
+
+    def test_old_side_unknown_line_raises(self):
+        with self.assertRaises(LineNotInDiff):
+            build_position(MR, DIFFS, "src/a.vue", 40, 40, side="old")
 
     def test_line_outside_hunk_raises(self):
         with self.assertRaises(LineNotInDiff):

@@ -34,15 +34,18 @@ REQUIRED = [
 ]
 OWNED = ["skills", "references", "scripts"]
 PERSONAL = ["94689521", "68489471", "Kian", "kian", "ashkan", "Naser", "naser", "Sama", "Ahmad", "Kamran"]
+PERSONAL_FA = re.compile(r"(?<![\u0600-\u06FF])(کیان|ناصر|سما|احمد|کامران)(?![\u0600-\u06FF])")
 BANNED = ["finish-task", "ready-for-test", "ashkan-review", "product-update", "test on stage"]
 RULES: dict[str, list[str]] = {
     "skills/review-mr/SKILL.md": ["expand_statuses", "clickup_get_task_comments", "head_sha",
                                   "ready (planned)", "ready for QC", "AskUserQuestion", "mr_position.py",
                                   "deploy_action.py", "--detach", "not reviewed in this round",
-                                  "user_has_approved"],
+                                  "user_has_approved", "glab repo clone"],
+    "skills/ravand-doctor/SKILL.md": ["../../references/clickup.md", "doctor.sh <group/project>"],
     "skills/start-task/SKILL.md": ["expand_statuses", "clickup_get_task_comments", "--draft", "git add -A",
                                    "in review", "in progress", "AskUserQuestion", "resolve",
-                                   "before the «MR opened» comment", "### 🔁"],
+                                   "before the «MR opened» comment", "### 🔁", "Reply to the user in Persian",
+                                   "با تأیید، کامنت سؤال‌ها"],
     "references/templates/clickup-mr-opened.md": ["### 🔁 تغییرات ریویو اعمال شد"],
     "references/gitlab.md": ["user_has_approved", "sha=<reviewed head_sha>", "--detach"],
     "references/clickup.md": ["repost once", "Reads allow only"],
@@ -138,6 +141,16 @@ class PluginStructure(unittest.TestCase):
             if path != team
             for word in PERSONAL
             if word in read(path)
+        ]
+        hits += [f"{p.relative_to(ROOT)}: {m}" for p in owned_files() if p != team for m in PERSONAL_FA.findall(read(p))]
+        self.assertEqual(hits, [])
+
+    def test_no_home_paths(self):
+        hits = [
+            str(p.relative_to(ROOT))
+            for p in sorted(ROOT.rglob("*"))
+            if p.is_file() and p != Path(__file__).resolve() and ".git" not in p.parts
+            and "__pycache__" not in p.parts and "/home/" in p.read_text("utf-8", "ignore")
         ]
         self.assertEqual(hits, [])
 

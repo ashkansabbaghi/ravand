@@ -41,7 +41,7 @@ The question text says that answering starts the review: «با جواب داد�
 
 ## 4. Review
 
-Read exactly the code you will post against: a detached worktree at each MR's reviewed `head_sha` (`git worktree add --detach`, `references/gitlab.md` «Review worktree and three-dot diff»), never the reviewer's own checkout or a local branch. Never commit to the MR branch.
+Read exactly the code you will post against: a detached worktree at each MR's reviewed `head_sha` (`git worktree add --detach`, `references/gitlab.md` «Review worktree and three-dot diff»), never the reviewer's own checkout or a local branch. No local checkout of the repo: `glab repo clone` it into the scratchpad first. Never commit to the MR branch.
 
 - **Quick:** acceptance criteria from the task; the three-dot diff (`references/gitlab.md` «Review worktree and three-dot diff»); read every changed file in full; run the repo's lint and tests. No browser.
 - **Full:** everything in quick, plus: run the change in a browser along the acceptance criteria; search every caller of changed code; check conflicts with MRs merged into the target since the branch started. When the change is over about 300 lines or touches money, login, access or security, run a second, independent review with a subagent that gets the task, the diff and `references/principles.md` but not your findings; merge its findings through the same proof step.
