@@ -30,6 +30,7 @@ REQUIRED = [
     "scripts/doctor.sh",
     "skills/ravand-doctor/SKILL.md",
     "skills/review-mr/SKILL.md",
+    "skills/start-task/SKILL.md",
 ]
 OWNED = ["skills", "references", "scripts"]
 PERSONAL = ["94689521", "68489471", "Kian", "kian", "ashkan", "Naser", "naser", "Sama", "Ahmad", "Kamran"]
@@ -38,6 +39,8 @@ RULES: dict[str, list[str]] = {
     "skills/review-mr/SKILL.md": ["expand_statuses", "clickup_get_task_comments", "head_sha",
                                   "ready (planned)", "ready for QC", "AskUserQuestion", "mr_position.py",
                                   "deploy_action.py"],
+    "skills/start-task/SKILL.md": ["expand_statuses", "clickup_get_task_comments", "--draft", "git add -A",
+                                   "in review", "in progress", "AskUserQuestion", "resolve"],
 }
 
 REF_RE = re.compile(r"(references|scripts)/[\w./-]+\.(md|py|sh)")
