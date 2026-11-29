@@ -27,6 +27,8 @@ REQUIRED = [
     "references/templates/clickup-review-changes.md",
     "references/templates/clickup-review-approved.md",
     "references/templates/clickup-unrelated-task.md",
+    "scripts/doctor.sh",
+    "skills/ravand-doctor/SKILL.md",
 ]
 OWNED = ["skills", "references", "scripts"]
 PERSONAL = ["94689521", "68489471", "Kian", "kian", "ashkan", "Naser", "naser", "Sama", "Ahmad", "Kamran"]
