@@ -15,6 +15,9 @@ REQUIRED = [
     "references/severity.md",
     "references/gitlab.md",
     "references/clickup.md",
+    "references/team.md",
+    "references/statuses.md",
+    "references/stages.md",
 ]
 OWNED = ["skills", "references", "scripts"]
 PERSONAL = ["94689521", "68489471", "Kian", "kian", "ashkan", "Naser", "naser", "Sama", "Ahmad", "Kamran"]

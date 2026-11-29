@@ -19,8 +19,33 @@
 
 ## Tools
 
-TBD by Task 6
+Every tool name is prefixed `mcp__claude_ai_ClickUp__`. Load the ones a flow needs with one ToolSearch (`select:` with the full names).
+
+| need | tool |
+|---|---|
+| read a task (with `expand_statuses: true`, subtasks, custom fields) | `clickup_get_task` |
+| read comments | `clickup_get_task_comments` |
+| read a comment's thread | `clickup_get_threaded_comments` |
+| post a comment | `clickup_create_comment` |
+| delete a comment (after reposting one whose mention was lost) | `clickup_delete_comment` |
+| change status or fields | `clickup_update_task` |
+| create a task or subtask (`parent` for a subtask) | `clickup_create_task` |
+| log time | `clickup_add_time_entry` |
+| read logged time | `clickup_get_time_entries` |
+| download an attachment | `clickup_download_task_attachment` |
+| find a member (whole names only) | `clickup_find_member_by_name` |
+| list all members (search by part of a name) | `clickup_get_workspace_members` |
+| read a list (its statuses and fields) | `clickup_get_list` |
+| read custom fields of a list | `clickup_get_custom_fields` |
+| who am I | `clickup_get_user` |
 
 ## Ids
 
-TBD by Task 6
+| what | id |
+|---|---|
+| workspace | `3721928` |
+| list for unrelated-issue tasks | none fixed: the main task's own list (`list.id` from `clickup_get_task`, the current sprint), with status `backlog` |
+| custom field «Issue Type» | `3e80629b-b808-42ef-820f-e198a0b8122c` |
+| its option «Task» (set on every new task and subtask) | `bf953b29-9832-4a86-888d-89ed8629f501` |
+
+The team's tasks sit in sprint lists of the folder «1405 New Sprints»; every sprint list has the same statuses (`references/statuses.md`).
