@@ -10,6 +10,7 @@ REQUIRED = [
     ".claude-plugin/plugin.json",
     "scripts/mr_links.py",
     "scripts/deploy_action.py",
+    "scripts/mr_position.py",
 ]
 OWNED = ["skills", "references", "scripts"]
 PERSONAL = ["94689521", "68489471", "Kian", "kian", "ashkan", "Naser", "naser", "Sama", "Ahmad", "Kamran"]
