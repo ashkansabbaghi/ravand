@@ -29,9 +29,17 @@ glab api --paginate "projects/$P/merge_requests/<iid>/discussions" > discussions
 
 `--paginate` returns one JSON array. `mr.json` `.sha` is the head sha; re-read it right before posting.
 
-## Three-dot diff
+## Review worktree and three-dot diff
 
-In a checkout: `git fetch origin <target> <source>` then `git diff origin/<target>...origin/<source>` (the change's net effect, not what landed on the target since).
+Review exactly the head you will post against, never a local branch that may be stale or checked out elsewhere:
+
+```bash
+git fetch origin <target> <source>
+git worktree add --detach <scratch dir> <reviewed head_sha>
+git diff origin/<target>...<reviewed head_sha>      # the change's net effect, not what landed on the target since
+```
+
+No local checkout of the repo: clone it into the scratchpad first (`glab repo clone <project> <dir>`).
 
 ## Post an inline comment
 
@@ -63,10 +71,13 @@ Only the reviewer resolves. The developer replies and leaves the thread open.
 ## Approve
 
 ```bash
-glab api -X POST "projects/$P/merge_requests/<iid>/approve"
+glab api "projects/$P/merge_requests/<iid>/approvals"        # skip the MR when .user_has_approved is true
+glab api -X POST "projects/$P/merge_requests/<iid>/approve" -f sha=<reviewed head_sha>
 ```
 
-A 401/403 here means the token cannot approve: report it and run `/ravand:ravand-doctor`; never fall back to another account.
+- Already approved by you: skip it. Approving twice returns 401, which is not a token problem.
+- `409`: the head moved since the review. Stop and report the new commits; do not approve.
+- `401`/`403` on an MR you have not approved yet: the token or your project role cannot approve. Report it and run `/ravand:ravand-doctor`; never fall back to another account.
 
 ## Create an MR
 
@@ -94,8 +105,8 @@ glab mr update <iid> --ready
    - `retry`: `glab api -X POST "projects/$P/jobs/<job_id>/retry"`
    - `leave`: nothing.
    - `wait`: re-read in a few seconds, then decide again.
-   - `ask`: the job succeeded on an older commit, or the status is unknown; ask whether to run it again.
+   - `ask`: the latest pipeline is not on the MR head (its pipeline is late or was skipped), or the status is unknown. Never play an old commit onto stage: wait for the head pipeline, or ask.
    - `missing`: no pipeline or no such job. Report it; never fake a deploy.
 5. Confirm: `glab api "projects/$P/jobs/<job_id>"` until `.status` is `pending` or `running` (or `success`); `failed` means stop and report.
 
-Run manual jobs of a new MR pipeline without waiting for their result.
+Play only the job `references/stages.md` names, and do not wait for its result after a push.

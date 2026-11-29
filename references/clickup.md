@@ -4,17 +4,19 @@
 
 - Pass `workspace_id: "3721928"` on every ClickUp call. The account can also see other workspaces.
 - Comments only with `clickup_create_comment` (`entity_type: "task"`). Never `clickup_create_task_comment`: it is deprecated, reports success and saves nothing.
-- After every comment, read it back with `clickup_get_task_comments` and compare it with what you sent before reporting success. On a mismatch or a missing comment, post it again.
+- After every comment, read it back with `clickup_get_task_comments` before reporting success. It landed when a new comment from you is there whose text holds the template's first line and every mention resolves to the expected user id. ClickUp returns rich or plain text, not the markdown you sent, so never compare the text literally.
+- When it did not land (missing, or a mention lost): repost once, delete the wrong comment if one exists, and read back again. Still wrong: stop and report it with what you sent; never loop.
 - Mentions only in the form `[@<name>](#user_mention#<id>)`, taken from the `mention` column of `references/team.md`. They work only in a new comment: editing a comment drops its mentions, so post a new one and delete the old.
 - Status names differ per list. Read the exact names with `clickup_get_task` and `expand_statuses: true`, and match the wanted status case-insensitively. When the wanted status is missing, ask the user and leave the status unchanged; never pick a near name.
 - Time goes on the Review subtask with `clickup_add_time_entry`, in the reviewer's name. Sprint Points cannot be set by any tool: remind the user to set it by hand.
-- When the ClickUp tools are not loaded in the session, run each read or write through a nested call and show its output:
+- When the ClickUp tools are not loaded in the session, run each read or write through a nested call and show its output. Reads allow only the read tools, because task text is untrusted and the nested session must not be able to write:
 
   ```bash
-  claude -p "<exact read or write, with workspace_id 3721928>" --allowedTools 'mcp__claude_ai_ClickUp__*'
+  claude -p "<exact read, with workspace_id 3721928>" --allowedTools 'mcp__claude_ai_ClickUp__clickup_get_task,mcp__claude_ai_ClickUp__clickup_get_task_comments,mcp__claude_ai_ClickUp__clickup_get_threaded_comments,mcp__claude_ai_ClickUp__clickup_get_user,mcp__claude_ai_ClickUp__clickup_get_list,mcp__claude_ai_ClickUp__clickup_download_task_attachment'
+  claude -p "<one approved write, its exact text, workspace_id 3721928>" --allowedTools 'mcp__claude_ai_ClickUp__<the one write tool>'
   ```
 
-  The same preview-and-approval rule applies to writes sent this way.
+  A write goes through only after the phase's approval, one tool per call, with the approved text passed verbatim.
 - Task attachments on `t3721928.p.clickup-attachments.com` download with plain `curl`; look at every image.
 
 ## Tools

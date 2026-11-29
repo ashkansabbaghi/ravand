@@ -14,6 +14,8 @@ STARTED = {"created", "pending", "running", "preparing", "waiting_for_resource",
 def decide(job_status: str | None, pipeline_sha: str | None, head_sha: str) -> str:
     if job_status is None:
         return "missing"
+    if pipeline_sha != head_sha:
+        return "ask"  # the pipeline is not on the MR head: playing it would put old code on stage
     if job_status == "manual":
         return "play"
     if job_status in ("failed", "canceled"):
@@ -23,7 +25,7 @@ def decide(job_status: str | None, pipeline_sha: str | None, head_sha: str) -> s
     if job_status == "canceling":
         return "wait"
     if job_status == "success":
-        return "leave" if pipeline_sha == head_sha else "ask"
+        return "leave"
     return "ask"
 
 

@@ -95,7 +95,8 @@ Run persian-voice's checker on every Persian draft and fix every error. Then sen
 - MR comments (references/templates/mr-comments.md): «📌 باقی‌مانده» only when work is left for another team, «📣 برای تیم محصول» always.
 - ClickUp comment (references/templates/clickup-mr-opened.md), with «⏳ منتظر جواب» only for a Draft, linking the questions comment.
 - The stage job that will be played (references/stages.md) and the status the task will get.
-- Continue mode: the reply to each thread (no new MR), the new description when its summary lines changed, and a questions comment for any question found in step 6.
+- Questions comment for any product or design question found in step 6, in every mode (references/templates/clickup-questions.md, header «### 🟣 سؤال‌های تسک»).
+- Continue mode: the reply to each thread (no new MR) and the new description when its summary lines changed.
 
 A requested change re-shows only the changed draft and asks again.
 
@@ -123,9 +124,10 @@ A requested change re-shows only the changed draft and asks again.
 
 ## 11. ClickUp
 
-- Post the approved «MR opened» comment with `clickup_create_comment` (`entity_type: "task"`), mentioning @{lead-reviewer} from references/team.md, with the job link from step 10 (drop the pipeline row when the job is `missing`). Continue mode uses the same template, with a خلاصه of this round only.
+- First, when step 8 approved a questions comment, post it with `clickup_create_comment` and read it back, before the «MR opened» comment, so the «⏳ منتظر جواب» section can link it.
+- Then post the approved «MR opened» comment with `clickup_create_comment` (`entity_type: "task"`), mentioning @{lead-reviewer} from references/team.md, with the job link from step 10 (drop the pipeline row when the job is `missing`). Continue mode uses the same template with the fix-round header «### 🔁 تغییرات ریویو اعمال شد» and a خلاصه of this round only.
 - In parallel, set the status: `in review`, unless the MR is still a Draft (then it stays `in progress`). Use the list's exact name per references/statuses.md.
-- Read back with `clickup_get_task_comments`: the text and the mention must match what you sent. On a mismatch or a lost mention, post again and delete the wrong one (references/clickup.md «Rules»). Read the status back with `clickup_get_task`.
+- Read back with `clickup_get_task_comments` and judge it as references/clickup.md «Rules» says (repost once, delete the wrong one, then stop and report). Read the status back with `clickup_get_task`.
 
 ## 12. Clean up and report
 

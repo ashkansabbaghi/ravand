@@ -35,4 +35,5 @@ Used by: start-task. Goes to: ClickUp comment (on the task itself).
 - ⏳ منتظر جواب: only for a Draft MR. One line per part that waits for an answer, linking the question comment. Drop the whole section otherwise.
 - 📣: the same lines as the MR's product comment (see mr-comments.md); when nothing is visible, the single line «تغییر قابل مشاهده‌ای برای کاربر ندارد.»
 - Several MRs for one task: one table row per MR in the header table.
+- Fix round (start-task continue mode, no new MR): replace the header with «### 🔁 تغییرات ریویو اعمال شد», keep the table, and write a خلاصه of this round only.
 - No «not tested» section; what was not tested goes only in the final reply.

@@ -38,9 +38,16 @@ BANNED = ["finish-task", "ready-for-test", "ashkan-review", "product-update", "t
 RULES: dict[str, list[str]] = {
     "skills/review-mr/SKILL.md": ["expand_statuses", "clickup_get_task_comments", "head_sha",
                                   "ready (planned)", "ready for QC", "AskUserQuestion", "mr_position.py",
-                                  "deploy_action.py"],
+                                  "deploy_action.py", "--detach", "not reviewed in this round",
+                                  "user_has_approved"],
     "skills/start-task/SKILL.md": ["expand_statuses", "clickup_get_task_comments", "--draft", "git add -A",
-                                   "in review", "in progress", "AskUserQuestion", "resolve"],
+                                   "in review", "in progress", "AskUserQuestion", "resolve",
+                                   "before the «MR opened» comment", "### 🔁"],
+    "references/templates/clickup-mr-opened.md": ["### 🔁 تغییرات ریویو اعمال شد"],
+    "references/gitlab.md": ["user_has_approved", "sha=<reviewed head_sha>", "--detach"],
+    "references/clickup.md": ["repost once", "Reads allow only"],
+    "references/templates/clickup-review-changes.md": ["| 🔖 بررسی شده روی |"],
+    "references/templates/clickup-review-approved.md": ["| 🔖 بررسی شده روی |", "بدون جاب deploy"],
 }
 
 REF_RE = re.compile(r"(references|scripts)/[\w./-]+\.(md|py|sh)")

@@ -25,6 +25,7 @@ Used by: review-mr. Goes to: terminal only.
 ```
 
 ## Fill rules
+- «بررسی شده روی»: the reviewed short head sha; with several MRs, one `!n: <sha>` pair per MR.
 - Choose one value for the result and one for the review type; the `|` options are alternatives, not text to print. For several MRs the result covers the whole task: any 🔴 or 🟠 finding makes it «❌ نیاز به تغییر».
 - Findings carry one global number (۱، ۲، ...) and a severity emoji from references/severity.md (🔴 🟠 🔵 🟣). Unrelated findings are numbered ب۱، ب۲ and questions س۱، س۲, so the three lists never mix.
 - Every finding has the four bullets; «کی و کجا» is a concrete example: which user, which page, which input, what they see.

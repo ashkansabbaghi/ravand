@@ -35,6 +35,10 @@ class Decide(unittest.TestCase):
     def test_no_job_is_missing(self):
         self.assertEqual(decide(None, None, "h"), "missing")
 
+    def test_pipeline_not_on_head_asks(self):
+        for status in ("manual", "failed", "canceled", "running", "pending", "canceling"):
+            self.assertEqual(decide(status, "old", "new"), "ask", status)
+
     def test_unknown_status_asks(self):
         self.assertEqual(decide("weird", "a", "a"), "ask")
 
