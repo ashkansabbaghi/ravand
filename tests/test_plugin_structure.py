@@ -18,6 +18,15 @@ REQUIRED = [
     "references/team.md",
     "references/statuses.md",
     "references/stages.md",
+    "references/templates/mr-description.md",
+    "references/templates/mr-comments.md",
+    "references/templates/clickup-mr-opened.md",
+    "references/templates/clickup-questions.md",
+    "references/templates/review-report.md",
+    "references/templates/mr-inline-comment.md",
+    "references/templates/clickup-review-changes.md",
+    "references/templates/clickup-review-approved.md",
+    "references/templates/clickup-unrelated-task.md",
 ]
 OWNED = ["skills", "references", "scripts"]
 PERSONAL = ["94689521", "68489471", "Kian", "kian", "ashkan", "Naser", "naser", "Sama", "Ahmad", "Kamran"]
