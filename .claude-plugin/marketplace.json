@@ -1,0 +1,14 @@
+{
+  "name": "ravand",
+  "description": "Pre-release channel of the ravand plugin for review before it goes to the Organization library.",
+  "owner": {
+    "name": "Nipoto front-end"
+  },
+  "plugins": [
+    {
+      "name": "ravand",
+      "source": "./",
+      "description": "Takes a Nipoto ClickUp task from its link to an open merge request, and an MR review to its ClickUp outcome, with one approval before every outward write."
+    }
+  ]
+}

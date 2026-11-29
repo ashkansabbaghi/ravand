@@ -8,6 +8,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = [
     ".claude-plugin/plugin.json",
+    ".claude-plugin/marketplace.json",
     "scripts/mr_links.py",
     "scripts/deploy_action.py",
     "scripts/mr_position.py",
