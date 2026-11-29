@@ -29,11 +29,16 @@ REQUIRED = [
     "references/templates/clickup-unrelated-task.md",
     "scripts/doctor.sh",
     "skills/ravand-doctor/SKILL.md",
+    "skills/review-mr/SKILL.md",
 ]
 OWNED = ["skills", "references", "scripts"]
 PERSONAL = ["94689521", "68489471", "Kian", "kian", "ashkan", "Naser", "naser", "Sama", "Ahmad", "Kamran"]
 BANNED = ["finish-task", "ready-for-test", "ashkan-review", "product-update", "test on stage"]
-RULES: dict[str, list[str]] = {}
+RULES: dict[str, list[str]] = {
+    "skills/review-mr/SKILL.md": ["expand_statuses", "clickup_get_task_comments", "head_sha",
+                                  "ready (planned)", "ready for QC", "AskUserQuestion", "mr_position.py",
+                                  "deploy_action.py"],
+}
 
 REF_RE = re.compile(r"(references|scripts)/[\w./-]+\.(md|py|sh)")
 PLACEHOLDER_RE = re.compile(r"@\{([\w:-]+)\}")
