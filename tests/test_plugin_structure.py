@@ -6,7 +6,10 @@ import unittest
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-REQUIRED = [".claude-plugin/plugin.json"]
+REQUIRED = [
+    ".claude-plugin/plugin.json",
+    "scripts/mr_links.py",
+]
 OWNED = ["skills", "references", "scripts"]
 PERSONAL = ["94689521", "68489471", "Kian", "kian", "ashkan", "Naser", "naser", "Sama", "Ahmad", "Kamran"]
 BANNED = ["finish-task", "ready-for-test", "ashkan-review", "product-update", "test on stage"]
