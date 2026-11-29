@@ -1,0 +1,143 @@
+import glob
+import json
+import re
+import subprocess
+import unittest
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[1]
+REQUIRED = [".claude-plugin/plugin.json"]
+OWNED = ["skills", "references", "scripts"]
+PERSONAL = ["94689521", "68489471", "Kian", "kian", "ashkan", "Naser", "naser", "Sama", "Ahmad", "Kamran"]
+BANNED = ["finish-task", "ready-for-test", "ashkan-review", "product-update", "test on stage"]
+RULES: dict[str, list[str]] = {}
+
+REF_RE = re.compile(r"(references|scripts)/[\w./-]+\.(md|py|sh)")
+PLACEHOLDER_RE = re.compile(r"@\{([\w:-]+)\}")
+FENCE_RE = re.compile(r"^```text\n(.*?)^```", re.S | re.M)
+
+
+def owned_files():
+    for top in OWNED:
+        base = ROOT / top
+        if not base.is_dir():
+            continue
+        for path in sorted(base.rglob("*")):
+            if path.is_file() and "__pycache__" not in path.parts:
+                yield path
+
+
+def read(path):
+    return path.read_text(encoding="utf-8")
+
+
+def frontmatter(text):
+    """Return {'name': ..., 'description': ...} from a SKILL.md, stdlib only."""
+    lines = text.splitlines()
+    if not lines or lines[0].strip() != "---":
+        return {}
+    end = next(i for i, line in enumerate(lines[1:], 1) if line.strip() == "---")
+    fields, key = {}, None
+    for line in lines[1:end]:
+        match = re.match(r"^([\w-]+):\s*(.*)$", line)
+        if match:
+            key, value = match.group(1), match.group(2).strip()
+            fields[key] = "" if value in (">-", ">", "|", "|-") else value.strip("\"'")
+        elif key and line.startswith((" ", "\t")):
+            fields[key] = (fields[key] + " " + line.strip()).strip()
+    return fields
+
+
+def team_roles():
+    team = ROOT / "references" / "team.md"
+    if not team.exists():
+        return set()
+    roles = set()
+    for line in read(team).splitlines():
+        cells = [c.strip().strip("`") for c in line.strip().strip("|").split("|")]
+        if line.lstrip().startswith("|") and cells and cells[0] not in ("role", "") and not set(cells[0]) <= set("-: "):
+            roles.add(cells[0])
+    return roles
+
+
+def persian_checker():
+    pattern = str(Path.home() / ".claude" / "plugins" / "**" / "persian-voice" / "**" / "check_persian.py")
+    found = sorted(glob.glob(pattern, recursive=True))
+    return found[0] if found else None
+
+
+class PluginStructure(unittest.TestCase):
+    def test_required_files_exist(self):
+        missing = [p for p in REQUIRED if not (ROOT / p).exists()]
+        self.assertEqual(missing, [])
+
+    def test_manifest(self):
+        manifest = json.loads(read(ROOT / ".claude-plugin" / "plugin.json"))
+        self.assertEqual(manifest["name"], "ravand")
+        self.assertEqual(manifest["version"], "0.1.0")
+        self.assertTrue(manifest.get("description", "").strip())
+
+    def test_skill_frontmatter(self):
+        for skill in sorted((ROOT / "skills").glob("*/SKILL.md")):
+            fields = frontmatter(read(skill))
+            self.assertEqual(fields.get("name"), skill.parent.name, skill)
+            self.assertTrue(0 < len(fields.get("description", "")) <= 1024, skill)
+
+    def test_referenced_files_exist(self):
+        sources = list((ROOT / "skills").glob("*/SKILL.md")) + list((ROOT / "references").rglob("*.md"))
+        missing = []
+        for source in sources:
+            for match in REF_RE.finditer(read(source)):
+                if not (ROOT / match.group(0)).exists():
+                    missing.append(f"{source.relative_to(ROOT)} -> {match.group(0)}")
+        self.assertEqual(missing, [])
+
+    def test_personal_only_in_team(self):
+        team = ROOT / "references" / "team.md"
+        hits = [
+            f"{path.relative_to(ROOT)}: {word}"
+            for path in owned_files()
+            if path != team
+            for word in PERSONAL
+            if word in read(path)
+        ]
+        self.assertEqual(hits, [])
+
+    def test_no_banned_strings(self):
+        hits = [f"{p.relative_to(ROOT)}: {w}" for p in owned_files() for w in BANNED if w in read(p)]
+        self.assertEqual(hits, [])
+
+    def test_mention_placeholders(self):
+        allowed = team_roles() | {"developer", "backend"}
+        bad = [
+            f"{t.relative_to(ROOT)}: @{{{name}}}"
+            for t in sorted((ROOT / "references" / "templates").glob("*.md"))
+            for name in PLACEHOLDER_RE.findall(read(t))
+            if name not in allowed
+        ]
+        self.assertEqual(bad, [])
+
+    def test_templates_persian(self):
+        checker = persian_checker()
+        if not checker:
+            self.skipTest("persian-voice check_persian.py not installed")
+        failures = []
+        for template in sorted((ROOT / "references" / "templates").glob("*.md")):
+            for block in FENCE_RE.findall(read(template)):
+                run = subprocess.run(["python3", checker], input=block, capture_output=True, text=True)
+                if run.returncode != 0:
+                    failures.append(f"{template.name}:\n{run.stdout}")
+        self.assertEqual(failures, [], "\n".join(failures))
+
+    def test_skill_rules_present(self):
+        missing = [
+            f"{path}: {rule}"
+            for path, rules in RULES.items()
+            for rule in rules
+            if rule not in read(ROOT / path)
+        ]
+        self.assertEqual(missing, [])
+
+
+if __name__ == "__main__":
+    unittest.main()
