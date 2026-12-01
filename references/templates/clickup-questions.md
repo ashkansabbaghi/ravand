@@ -13,13 +13,13 @@ Used by: start-task, review-mr. Goes to: ClickUp comment (on the main task).
    - الف) <گزینه>
    - ب) <گزینه>
 
-@{product}
+مخاطب: @{product}
 
 ## بک‌اند
 
 ۲. <سؤال>
 
-@{backend}
+مخاطب: @{backend}
 ```
 
 ## Fill rules

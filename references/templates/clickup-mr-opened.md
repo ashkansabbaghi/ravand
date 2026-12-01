@@ -7,9 +7,9 @@ Used by: start-task. Goes to: ClickUp comment (on the task itself).
 
 | | |
 |---|---|
-| 📁 **ریپو** | `<repo>` |
-| 🔀 **مرج ریکوئست** | [MR !<n>](<url>) |
-| 🌿 **برنچ** | `<branch>` → `<target>` |
+| 📁 **ریپو** | ریپوی `<repo>` |
+| 🔀 **مرج ریکوئست** | لینک [MR !<n>](<url>) |
+| 🌿 **برنچ** | از `<branch>` به `<target>` |
 | 🚀 **پایپلاین** | اجرا شد ▶️ [`<job>`](<url>) |
 
 ## 🧾 خلاصه
@@ -24,7 +24,7 @@ Used by: start-task. Goes to: ClickUp comment (on the task itself).
 
 - <رفتاری که کاربر می‌بیند، در یک خط>
 
-@{lead-reviewer}
+برای ریویو: @{lead-reviewer}
 ```
 
 ## Fill rules
