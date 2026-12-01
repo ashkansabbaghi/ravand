@@ -40,6 +40,20 @@ Both `start-task` and `review-mr` follow these rules. A skill cites a section by
 - Severity follows certainty (`references/severity.md`).
 - Read the MR's existing notes and discussions first, so no finding is posted twice.
 
+## Token economy
+
+Everything a session reads stays in its context and is sent again with every later step, so big output stays out of it:
+
+- Raw JSON stays on disk. Read MRs and their threads through `scripts/mr_summary.py` (`references/gitlab.md` «MR and diffs JSON»), and single fields with a one-line `python3 -c`. `diffs.json` and `jobs.json` only go to the scripts that take them.
+- Command output (lint, type-check, tests, build) goes to a log file in the scratch folder; only the exit code and the tail come into the session. Read more of the log only when the tail does not show the cause:
+
+  ```bash
+  <command> > <scratch>/lint.log 2>&1; echo "exit=$?"; tail -n 40 <scratch>/lint.log
+  ```
+
+- The diff review and the browser test run in subagents (`references/quick-review.md`, `references/browser-test.md`). Their file reads and page snapshots stay there; only their short result comes back.
+- One task per session: the final report reminds the user to run `/clear` before the next one.
+
 ## Clean up
 
 - Stop every dev server, close every browser and remove every worktree you opened, at the end and on failure.

@@ -1,6 +1,6 @@
 ---
 name: start-task
-description: "Takes a Nipoto ClickUp task from its link to an open merge request: reads the task, its comments, images and existing MRs, writes the acceptance criteria and a plan, asks the open technical questions and drafts the product questions, moves it to in progress and starts the timer, waits for approval, implements, self-tests, then pushes, opens the MR (a Draft while product answers are pending), comments on ClickUp, moves the task and its subtasks to in review, stops the timer and offers a quick review. Use when someone runs /ravand:start-task or asks to do, implement, pick up or continue a ClickUp task by its link («این تسک رو انجام بده»، «تسک رو شروع کن»، \"start this task\"), including a task whose review or QA came back. Not for reviewing an MR (review-mr)."
+description: "Takes a Nipoto ClickUp task from its link to an open merge request: reads the task, its comments, images and existing MRs, writes the acceptance criteria and a plan, asks the open technical questions and drafts the product questions, moves it to in progress and starts the timer, waits for approval, implements, self-tests, has a subagent quick-review the diff and fixes the findings the user picks, then pushes, opens the MR (a Draft while product answers are pending), comments on ClickUp, moves the task and its subtasks to in review and stops the timer. Use when someone runs /ravand:start-task or asks to do, implement, pick up or continue a ClickUp task by its link («این تسک رو انجام بده»، «تسک رو شروع کن»، \"start this task\"), including a task whose review or QA came back. Not for reviewing an MR (review-mr)."
 argument-hint: "<ClickUp task link> [note]"
 ---
 
@@ -18,7 +18,7 @@ From a ClickUp task link to an open MR, a ClickUp comment and the right status. 
 ## 0. Load tools
 
 - Before the first call, list every deferred tool the run needs and load them with one ToolSearch (`select:` with full names): the ClickUp tools from references/clickup.md «Tools» for reading a task, comments and threads, downloading an attachment, posting and deleting a comment, changing status, and the timer (read, start, stop); plus `AskUserQuestion` when it is deferred.
-- Browser tools load at step 7, and only when visible behaviour changed. That is the only second search.
+- Browser tools are never loaded in this session: the browser subagent of step 7 loads its own.
 - No ClickUp tools in the session: run every ClickUp read and write through the nested `claude -p` route in references/clickup.md «Rules». The approval points stay the same.
 - Every ClickUp call passes the `workspace_id` given in references/clickup.md «Rules».
 
@@ -30,7 +30,7 @@ Send these reads in one parallel batch; the task id comes from the link.
 - `clickup_get_task_comments`, then `clickup_get_threaded_comments` for every comment with replies.
 - The parent task, when there is one (a second wave once its id is known).
 - Attachments: download each one (references/clickup.md «Rules») and look at every image with Read. A screenshot often holds the real acceptance criterion.
-- MRs: pipe the description and every comment into `scripts/mr_links.py`, run the global search in references/gitlab.md «Find a task's MRs», and merge both lists. For each open MR read `mr.json` and `discussions.json` (references/gitlab.md «MR and diffs JSON»).
+- MRs: pipe the description and every comment into `scripts/mr_links.py`, run the global search in references/gitlab.md «Find a task's MRs», and merge both lists. For each open MR save `mr.json` and `discussions.json` and read them only through `scripts/mr_summary.py` (references/gitlab.md «MR and diffs JSON»).
 - Repos: the repo of each MR, or the repo the task names. Find its local checkout (the current directory or a sibling). No checkout, or no repo named: ask in step 5.
 - `clickup_get_current_time_entry` and `clickup_get_user`, for step 1b.
 
@@ -49,9 +49,9 @@ Right after the task is read, before planning, send these two writes in parallel
 
 Check these before planning. In each one, work continues on the existing MR branch and MR: no new branch, no new MR. Several can apply at once; handle them in one round.
 
-- **(a) Unresolved review threads.** An open MR of the task has discussions with `resolvable: true` and `resolved: false`, started by someone other than the executor. Each thread is a work item. After the final approval, reply to every thread (step 10). Never resolve one: only the reviewer resolves, in the next round. The task goes back to `in review`.
+- **(a) Unresolved review threads.** An open MR of the task has `[open]` threads in its `mr_summary.py` output (resolvable and not resolved), started by someone other than the executor. Each thread is a work item. After the final approval, reply to every thread (step 10). Never resolve one: only the reviewer resolves, in the next round. The task goes back to `in review`.
 - **(b) Back in `ready (planned)`.** The task is in `ready (planned)` and has review or QA comments newer than its last «MR opened» comment. Those comments are the work. When the task's MR is already merged or closed, say so in step 5 and plan a new branch and MR instead.
-- **(c) A Draft whose answers arrived.** An MR is a Draft (`draft: true` in `mr.json`) waiting on the «سؤال‌های تسک» comment, and its thread or later comments answer the questions. Implement the remaining part, then mark the MR ready after the push (step 10). Some answers still missing: implement only the answered parts and keep the Draft. None answered: report which questions are still open and stop.
+- **(c) A Draft whose answers arrived.** An MR is a Draft (`draft` in its `mr_summary.py` first line) waiting on the «سؤال‌های تسک» comment, and its thread or later comments answer the questions. Implement the remaining part, then mark the MR ready after the push (step 10). Some answers still missing: implement only the answered parts and keep the Draft. None answered: report which questions are still open and stop.
 - None applies: normal flow, new branch and new MR.
 
 ## 3. Know the repo
@@ -63,7 +63,7 @@ Check these before planning. In each one, work continues on the existing MR bran
 
 ## 4. Plan
 
-- **Acceptance criteria:** numbered, each an observable behaviour (who, which screen, what they see), per references/principles.md «Understand first». Mark the ones that wait on a product answer.
+- **Acceptance criteria:** numbered, each an observable behaviour (who, which screen, what they see), per references/principles.md «Understand first». Mark the ones that wait on a product answer. Save them to `<scratch>/criteria.md`: step 7b hands that file to the reviewer.
 - **Files to change**, each with a one-line reason.
 - **Steps** in order; every criterion maps to at least one step.
 - **Risks:** shared components, other callers, money or data paths, translations.
@@ -90,16 +90,28 @@ Send one message, then one AskUserQuestion.
 
 ## 7. Self-test
 
-- Run the repo's lint, type-check and tests from step 3. A failure that also happens on `origin/<base>` without your change is not yours: report it, do not fix it.
-- When anything a user sees changed, load the browser tools, run the app with the repo's own run and login recipes, and check every visible criterion on screen.
-- No severity review of the diff here: the full review is `/ravand:review-mr`, and a quick one is offered in step 12.
+- Run the repo's lint, type-check and tests from step 3, each with its output in a log file (references/principles.md «Token economy»). A failure that also happens on `origin/<base>` without your change is not yours: report it, do not fix it.
+- When anything a user sees changed, one subagent checks every visible criterion on screen, briefed as references/browser-test.md «Handing it to a subagent» says. A criterion it reports as failed is fixed here and checked again the same way.
+- The severity review comes next, in step 7b. The full review stays with `/ravand:review-mr`.
 - List every criterion or path you did not test, with the reason. It goes in the final report only, never in the MR or on ClickUp.
+
+## 7b. Quick review
+
+Right after step 7, before the final approval, one subagent reviews the change with references/quick-review.md. It runs on every task and writes nothing outside. You do not need to read that file yourself.
+
+- Diff command, run in the directory you worked in: new work `git diff $(git merge-base origin/<base> HEAD)`; continue mode, only this round, `git diff origin/<branch>`. Both include uncommitted changes.
+- The subagent's prompt holds only: the full path of references/quick-review.md, the repo path, the diff command, the path of `<scratch>/criteria.md`, and the levels 🔴 🟠 🟣. Never the plan, your reasoning or what you think is risky.
+- Check each 🔴 and 🟠 at its `file:line` before showing it. Drop a wrong one and say why in one line.
+- Show the findings in one message. With 🔴 or 🟠 left, one AskUserQuestion (multiSelect) picks which to fix; with more than four, number them in the message and let the user type the numbers. A fix belongs to this change: make it, run step 7's lint and tests again, and it goes into the step 8 commit.
+- A 🟣 product or design question joins the step 8 questions draft. A technical one goes into the same AskUserQuestion.
+- Nothing found: no question. Step 8 says «ریویوی سریع: ایرادی پیدا نشد».
 
 ## 8. Final approval
 
 Run persian-voice's checker on every Persian draft and fix every error. Then send one message with everything below and one AskUserQuestion whose answer covers steps 9 to 11 (approve, approve with changes, stop):
 
 - Files committed (paths) and files left out (with the reason).
+- The quick review (step 7b): the findings fixed, and the ones left with their reason.
 - The commit message.
 - MR target branch: asked again with the step 5 base as the first option, never assumed.
 - MR title, and whether the MR is a Draft (`--draft`) and why.
@@ -132,7 +144,7 @@ A requested change re-shows only the changed draft and asks again.
 
 - Continue mode, description changed: `glab mr update <iid> --description-file <scratch>/description.md`.
 - Continue mode (c), once nothing waits on an answer: `glab mr update <iid> --ready` (references/gitlab.md «Mark a Draft MR ready»).
-- Read back `mr.json` (draft flag, reviewer, label, head sha) and every note and reply you posted.
+- Read back the MR through `mr_summary.py` (draft flag, reviewer, label, head sha, and every note and reply you posted).
 
 ## 11. ClickUp
 
@@ -154,13 +166,10 @@ A requested change re-shows only the changed draft and asks again.
   - وضعیت تسک: `<status>`، ساب‌تسک‌ها: <چندتا به in review رفتند، یا «تغییری نکرد»>
   - زمان: <مدت ثبت‌شده‌ی تایمر>؛ Sprint Point را دستی بزنید
   - تست نشد: <مورد و دلیل، یا «همه‌چیز تست شد»>
+  - ریویوی سریع: <چند ایراد پیدا شد و چندتا درست شد، یا «ایرادی پیدا نشد»>
   - منتظر جواب محصول: <بخش و لینک کامنت سؤال، یا «چیزی نیست»>
+  - تسک بعدی: اول `/clear` بزنید تا کانتکست این تسک دوباره فرستاده نشود
   ```
-
-- Then one AskUserQuestion: «یک ریویوی سریع روی diff بزنم؟» (yes, no). On yes:
-  - Review `git diff origin/<target>...origin/<branch>` with references/principles.md «Review rules» and references/severity.md; report only 🔴 and 🟠 findings, each with its concrete case. A 🟣 becomes a questions draft.
-  - This review writes nothing outside: no comments, no status, no Review subtask, no time entry.
-  - The user picks which findings to fix. The fix is a new commit on the same branch, shown with its message in its own preview and pushed only after that approval.
 
 ## Guard rails
 

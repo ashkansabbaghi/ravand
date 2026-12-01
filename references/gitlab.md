@@ -14,7 +14,7 @@ Use `glab` and `glab api` only: no GitLab MCP server, no raw curl. Scripts live 
 Repos live in more than one group (for example `nipoto/…` and `tetherland-org/…`), so search everywhere:
 
 ```bash
-GITLAB_HOST=git.services.iranpage.net glab api "merge_requests?scope=all&state=opened&search=<task_id>&in=title,description&per_page=50"
+GITLAB_HOST=git.services.iranpage.net glab api "merge_requests?scope=all&state=opened&search=<task_id>&in=title,description&per_page=50" | python3 scripts/mr_summary.py --list -
 ```
 
 Also run `scripts/mr_links.py` on the task description and every comment (text on stdin, one `<project>\t<iid>\t<url>` line per MR) and merge both lists. Use `state=all` when looking for an earlier round.
@@ -27,7 +27,17 @@ glab api --paginate "projects/$P/merge_requests/<iid>/diffs" > diffs.json
 glab api --paginate "projects/$P/merge_requests/<iid>/discussions" > discussions.json
 ```
 
-`--paginate` returns one JSON array. `mr.json` `.sha` is the head sha; re-read it right before posting.
+`--paginate` returns one JSON array. Never read these files raw: read the MR and its threads with
+
+```bash
+python3 scripts/mr_summary.py --mr mr.json --discussions discussions.json   # --open-only: unresolved threads only
+```
+
+`diffs.json` only goes to `mr_position.py`; read the change itself with `git diff`. `mr.json` `.sha` is the head sha; re-read only that right before posting:
+
+```bash
+glab api "projects/$P/merge_requests/<iid>" | python3 -c 'import json,sys; print(json.load(sys.stdin)["sha"])'
+```
 
 ## Review worktree and three-dot diff
 
@@ -71,7 +81,7 @@ Only the reviewer resolves. The developer replies and leaves the thread open.
 ## Approve
 
 ```bash
-glab api "projects/$P/merge_requests/<iid>/approvals"        # skip the MR when .user_has_approved is true
+glab api "projects/$P/merge_requests/<iid>/approvals" | python3 -c 'import json,sys; print(json.load(sys.stdin)["user_has_approved"])'   # True: skip the MR
 glab api -X POST "projects/$P/merge_requests/<iid>/approve" -f sha=<reviewed head_sha>
 ```
 
@@ -97,7 +107,7 @@ glab mr update <iid> --ready
 
 ## Stage deploy job
 
-1. Latest MR pipeline: `glab api "projects/$P/merge_requests/<iid>/pipelines"` → first item's `id` and `sha`.
+1. Latest MR pipeline, its `id` and `sha` only: `glab api "projects/$P/merge_requests/<iid>/pipelines" | python3 -c 'import json,sys; p=json.load(sys.stdin); print(p[0]["id"], p[0]["sha"]) if p else print("none")'`.
 2. Its jobs: `glab api --paginate "projects/$P/pipelines/<pipeline_id>/jobs" > jobs.json`.
 3. Decide: `python3 scripts/deploy_action.py --jobs jobs.json --job-name <deploy job from stages.md> --pipeline-sha <pipeline sha> --head-sha <mr head sha>` → `<action> <job_id>`.
 4. Act:
@@ -107,6 +117,6 @@ glab mr update <iid> --ready
    - `wait`: re-read in a few seconds, then decide again.
    - `ask`: the latest pipeline is not on the MR head (its pipeline is late or was skipped), or the status is unknown. Never play an old commit onto stage: wait for the head pipeline, or ask.
    - `missing`: no pipeline or no such job. Report it; never fake a deploy.
-5. Confirm: `glab api "projects/$P/jobs/<job_id>"` until `.status` is `pending` or `running` (or `success`); `failed` means stop and report.
+5. Confirm, reading only the status: `glab api "projects/$P/jobs/<job_id>" | python3 -c 'import json,sys; print(json.load(sys.stdin)["status"])'` until it is `pending` or `running` (or `success`); `failed` means stop and report.
 
 Play only the job `references/stages.md` names, and do not wait for its result after a push.

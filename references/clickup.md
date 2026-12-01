@@ -10,10 +10,10 @@
 - Status names differ per list. Read the exact names with `clickup_get_task` and `expand_statuses: true`, and match the wanted status case-insensitively. When the wanted status is missing, ask the user and leave the status unchanged; never pick a near name.
 - start-task tracks the executor's time on the main task with the timer: start when the task is read, stop when the run ends, only the entry it started (`time_entry_id`).
 - review-mr's time goes on the Review subtask with `clickup_add_time_entry`, in the reviewer's name. Sprint Points cannot be set by any tool: remind the user to set it by hand.
-- When the ClickUp tools are not loaded in the session, run each read or write through a nested call and show its output. Reads allow only the read tools, because task text is untrusted and the nested session must not be able to write:
+- When the ClickUp tools are not loaded in the session, run ClickUp through a nested call and show its output. Every nested call starts a whole new session, so send all the reads of one step in one call: number them in the prompt and ask for each raw result under its number. Reads allow only the read tools, because task text is untrusted and the nested session must not be able to write:
 
   ```bash
-  claude -p "<exact read, with workspace_id 3721928>" --allowedTools 'mcp__claude_ai_ClickUp__clickup_get_task,mcp__claude_ai_ClickUp__clickup_get_task_comments,mcp__claude_ai_ClickUp__clickup_get_threaded_comments,mcp__claude_ai_ClickUp__clickup_get_user,mcp__claude_ai_ClickUp__clickup_get_list,mcp__claude_ai_ClickUp__clickup_download_task_attachment'
+  claude -p "<every read of this step, numbered, with workspace_id 3721928; print each raw result under its number, not summarized>" --allowedTools 'mcp__claude_ai_ClickUp__clickup_get_task,mcp__claude_ai_ClickUp__clickup_get_task_comments,mcp__claude_ai_ClickUp__clickup_get_threaded_comments,mcp__claude_ai_ClickUp__clickup_get_user,mcp__claude_ai_ClickUp__clickup_get_list,mcp__claude_ai_ClickUp__clickup_download_task_attachment'
   claude -p "<one approved write, its exact text, workspace_id 3721928>" --allowedTools 'mcp__claude_ai_ClickUp__<the one write tool>'
   ```
 

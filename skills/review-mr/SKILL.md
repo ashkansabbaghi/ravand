@@ -22,7 +22,7 @@ One ToolSearch, up front, for every deferred tool of the run: AskUserQuestion (i
   - a ClickUp task link: that task; if it is a Review subtask, its parent;
   - an MR link or `!n` (in the current repo): read the MR and take the ClickUp task from the link in its description, else from a task id in its title or source branch (for example `0522-<task-id>-<slug>`); only when none is found, ask for it;
 - Main task with `clickup_get_task` and `expand_statuses: true` (statuses, subtasks, assignee, list), its comments with `clickup_get_task_comments` (threads too), its images.
-- The task's MRs: `scripts/mr_links.py` on the description and every comment, plus the global search in `references/gitlab.md` «Find a task's MRs». For each MR: `mr.json`, `diffs.json`, `discussions.json` (`references/gitlab.md` «MR and diffs JSON»). Keep each MR's `diff_refs.head_sha` as the reviewed head.
+- The task's MRs: `scripts/mr_links.py` on the description and every comment, plus the global search in `references/gitlab.md` «Find a task's MRs». For each MR save `mr.json`, `diffs.json` and `discussions.json` (`references/gitlab.md` «MR and diffs JSON») and read them only through `scripts/mr_summary.py`; `diffs.json` only goes to `mr_position.py`. Keep each MR's `diff_refs.head_sha` as the reviewed head.
 - Second round: the newest earlier review comment on the task (template `references/templates/clickup-review-changes.md`) has a «🔖 بررسی شده روی» cell in each MR's row. Keep that sha per MR.
 - Executor: GitLab username from `glab api user`, ClickUp user from `clickup_get_user`.
 
@@ -43,9 +43,10 @@ The question text says that answering starts the review: «با جواب داد�
 
 Read exactly the code you will post against: a detached worktree at each MR's reviewed `head_sha` (`git worktree add --detach`, `references/gitlab.md` «Review worktree and three-dot diff»), never the reviewer's own checkout or a local branch. No local checkout of the repo: `glab repo clone` it into the scratchpad first. Never commit to the MR branch.
 
-- **Quick:** acceptance criteria from the task; the three-dot diff (`references/gitlab.md` «Review worktree and three-dot diff»); read every changed file in full; run the repo's lint and tests. No browser.
-- **Full:** everything in quick, plus: run the change in a browser along the acceptance criteria; search every caller of changed code; check conflicts with MRs merged into the target since the branch started. When the change is over about 300 lines or touches money, login, access or security, run a second, independent review with a subagent that gets the task, the diff and `references/principles.md` but not your findings; merge its findings through the same proof step.
+- **Quick:** acceptance criteria from the task, saved to `<scratchpad>/ravand/<task-id>/criteria.md`. One subagent reviews the three-dot diff (`references/gitlab.md` «Review worktree and three-dot diff») in the review worktree, briefed as `references/quick-review.md` «Handing it to a subagent» says, all four levels. Meanwhile run the repo's lint and tests in the worktree, output to a log (`references/principles.md` «Token economy»). No browser.
+- **Full:** everything in quick, plus: a browser subagent checks the acceptance criteria (`references/browser-test.md`), started together with the review subagent; search every caller of changed code; check conflicts with MRs merged into the target since the branch started. When the change is over about 300 lines or touches money, login, access or security, start a second review subagent with the same brief at the same time; neither sees the other's findings. Merge both through the same proof step.
 - **Both:**
+  - Check every finding a subagent returns at its `file:line` in the worktree before keeping it.
   - Apply `references/principles.md` «Review rules»: every finding starts as a candidate and must survive an attempt to prove it wrong; each surviving one has a concrete case (user, screen, input, result) and `file:line`.
   - Grade with `references/severity.md`.
   - Read the existing MR notes and discussions; never repeat a finding already there.
@@ -80,7 +81,7 @@ Show the review in the terminal with `references/templates/review-report.md`.
 
 ## 7. Execute
 
-1. Re-read every MR (`glab api projects/$P/merge_requests/<iid>`) and compare `.sha` with the reviewed `head_sha`. If any moved, stop: report the new commits and ask whether to review them first. Post nothing.
+1. Re-read every MR's head (`references/gitlab.md` «MR and diffs JSON», the one-line `.sha` read) and compare it with the reviewed `head_sha`. If any moved, stop: report the new commits and ask whether to review them first. Post nothing.
 2. **Approved:** run the deploy jobs first. Confirm each job reached `pending` or `running` (or `success` on the head). Only then approve the MRs (`references/gitlab.md` «Approve»: check `user_has_approved`, pass the reviewed `head_sha`; a 409 means the head moved: stop), post the ClickUp comment, move the main task to «ready for QC» and close the Review subtask. If a job fails, or is missing in a repo whose `references/stages.md` row names one, do none of these four; report it and ask.
 3. **Changes needed:** post the inline discussions with `scripts/mr_position.py` (`references/gitlab.md` «Post an inline comment»). When it exits 2, post a general MR note with the file link instead («General note when the line is outside the diff»). Then approve the clean MRs (`references/gitlab.md` «Approve»), post the ClickUp comment, move the main task to «ready (planned)».
 4. Independent writes go in parallel: inline discussions, the questions comment, new tasks, the time entry, thread resolves.
@@ -90,7 +91,7 @@ Show the review in the terminal with `references/templates/review-report.md`.
 
 - Before leaving the worktree, check once more that each MR is still on the reviewed head; a new commit is the first line of the report.
 - `references/principles.md` «Clean up»: remove worktrees, stop dev servers and browsers.
-- Short Persian report: outcome, links to the posted comments and discussions, statuses, deploy jobs, new tasks, time logged, and the Sprint Points reminder.
+- Short Persian report: outcome, links to the posted comments and discussions, statuses, deploy jobs, new tasks, time logged, the Sprint Points reminder, and a reminder to run `/clear` before the next task.
 
 ## Guard rails
 

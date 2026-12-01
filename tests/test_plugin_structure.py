@@ -14,6 +14,9 @@ REQUIRED = [
     "scripts/mr_position.py",
     "references/principles.md",
     "references/severity.md",
+    "references/quick-review.md",
+    "references/browser-test.md",
+    "scripts/mr_summary.py",
     "references/gitlab.md",
     "references/clickup.md",
     "references/team.md",
@@ -41,15 +44,19 @@ RULES: dict[str, list[str]] = {
     "skills/review-mr/SKILL.md": ["expand_statuses", "clickup_get_task_comments", "head_sha",
                                   "ready (planned)", "ready for QC", "AskUserQuestion", "mr_position.py",
                                   "deploy_action.py", "--detach", "not reviewed in this round",
-                                  "user_has_approved", "glab repo clone"],
+                                  "user_has_approved", "glab repo clone", "references/quick-review.md",
+                                  "references/browser-test.md", "mr_summary.py", "/clear"],
     "skills/ravand-doctor/SKILL.md": ["../../references/clickup.md", "doctor.sh <group/project>"],
     "skills/start-task/SKILL.md": ["expand_statuses", "clickup_get_task_comments", "--draft", "git add -A",
                                    "in review", "in progress", "AskUserQuestion", "resolve",
                                    "before the «MR opened» comment", "### 🔁", "Reply to the user in Persian",
-                                   "با تأیید، کامنت سؤال‌ها"],
+                                   "با تأیید، کامنت سؤال‌ها", "## 7b. Quick review", "references/quick-review.md",
+                                   "<scratch>/criteria.md", "references/browser-test.md",
+                                   "mr_summary.py", "/clear"],
     "references/templates/clickup-mr-opened.md": ["### 🔁 تغییرات ریویو اعمال شد"],
-    "references/gitlab.md": ["user_has_approved", "sha=<reviewed head_sha>", "--detach"],
-    "references/clickup.md": ["repost once", "Reads allow only"],
+    "references/principles.md": ["## Token economy", "tail -n 40"],
+    "references/gitlab.md": ["mr_summary.py --list -", "user_has_approved", "sha=<reviewed head_sha>", "--detach"],
+    "references/clickup.md": ["repost once", "Reads allow only", "all the reads of one step in one call"],
     "references/templates/clickup-review-changes.md": ["| 🔖 بررسی شده روی |"],
     "references/templates/clickup-review-approved.md": ["| 🔖 بررسی شده روی |", "بدون جاب deploy"],
 }
@@ -116,7 +123,6 @@ class PluginStructure(unittest.TestCase):
     def test_manifest(self):
         manifest = json.loads(read(ROOT / ".claude-plugin" / "plugin.json"))
         self.assertEqual(manifest["name"], "ravand")
-        self.assertEqual(manifest["version"], "0.2.0")
         self.assertTrue(manifest.get("description", "").strip())
 
     def test_skill_frontmatter(self):
