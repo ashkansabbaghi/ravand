@@ -1,12 +1,14 @@
 ---
 name: start-task
-description: "Takes a Nipoto ClickUp task from its link to an open merge request: reads the task, its comments, images and existing MRs, writes the acceptance criteria and a plan, asks the open technical questions and drafts the product questions, moves it to in progress and starts the timer, waits for approval, implements, self-tests, has a subagent quick-review the diff and fixes the findings the user picks, then pushes, opens the MR (a Draft while product answers are pending), comments on ClickUp, moves the task and its subtasks to in review and stops the timer. Use when someone runs /ravand:start-task or asks to do, implement, pick up or continue a ClickUp task by its link («این تسک رو انجام بده»، «تسک رو شروع کن»، \"start this task\"), including a task whose review or QA came back. Not for reviewing an MR (review-mr)."
+description: "Takes a Nipoto ClickUp task from its link to an open merge request: reads the task, its comments, images and existing MRs, writes the acceptance criteria and a plan, asks the open technical questions and drafts the product questions, moves it to in progress and starts the timer, waits for approval, implements, self-tests in a browser window the user watches, has two Opus subagents quick-review the diff and fixes the findings the user picks, then pushes, opens the MR (a Draft while product answers are pending), comments on ClickUp, moves the task and its subtasks to in review and stops the timer. Use when someone runs /ravand:start-task or asks to do, implement, pick up or continue a ClickUp task by its link («این تسک رو انجام بده»، «تسک رو شروع کن»، \"start this task\"), including a task whose review or QA came back. Not for reviewing an MR (review-mr)."
 argument-hint: "<ClickUp task link> [note]"
 ---
 
 # start-task
 
 From a ClickUp task link to an open MR, a ClickUp comment and the right status. The task is claimed (`in progress` and a running timer) as soon as it is read (step 1b). After that the run stops at two approval points, the path (step 5) and the final preview (step 8); nothing else leaves the machine before its approval. Reply to the user in Persian.
+
+The run itself uses the user's own model. Only the subagents pick theirs: the browser subagent of step 7 uses Sonnet, the two quick reviewers of step 7b use Opus with high effort.
 
 ## Shared files
 
@@ -18,7 +20,7 @@ From a ClickUp task link to an open MR, a ClickUp comment and the right status. 
 ## 0. Load tools
 
 - Before the first call, list every deferred tool the run needs and load them with one ToolSearch (`select:` with full names): the ClickUp tools from references/clickup.md «Tools» for reading a task, comments and threads, downloading an attachment, posting and deleting a comment, changing status, and the timer (read, start, stop); plus `AskUserQuestion` when it is deferred.
-- Browser tools are never loaded in this session: the browser subagent of step 7 loads its own.
+- Browser tools are never loaded in this session: the browser subagent of step 7 loads its own. The only exception is the close tool in step 12.
 - No ClickUp tools in the session: run every ClickUp read and write through the nested `claude -p` route in references/clickup.md «Rules». The approval points stay the same.
 - Every ClickUp call passes the `workspace_id` given in references/clickup.md «Rules».
 
@@ -91,16 +93,21 @@ Send one message, then one AskUserQuestion.
 ## 7. Self-test
 
 - Run the repo's lint, type-check and tests from step 3, each with its output in a log file (references/principles.md «Token economy»). A failure that also happens on `origin/<base>` without your change is not yours: report it, do not fix it.
-- When anything a user sees changed, one subagent checks every visible criterion on screen, briefed as references/browser-test.md «Handing it to a subagent» says. A criterion it reports as failed is fixed here and checked again the same way.
+- When anything a user sees changed, one subagent checks every visible criterion on screen, briefed as references/browser-test.md «Handing it to a subagent» says, in watch mode (references/browser-test.md «Watch mode»). Start it with `model: "sonnet"`.
+- Just before it starts, tell the user in one line that a Chrome window is opening on their screen and the local address the app will run on, so they can watch the test.
+- A criterion it reports as failed is fixed here and checked again the same way; that run reuses the server and window the first one left open.
+- The window and the dev server stay open until the user answers step 8, so they can check the screen themselves. Then step 12 closes them; when the run stops at step 8, close them the same way.
 - The severity review comes next, in step 7b. The full review stays with `/ravand:review-mr`.
 - List every criterion or path you did not test, with the reason. It goes in the final report only, never in the MR or on ClickUp.
 
 ## 7b. Quick review
 
-Right after step 7, before the final approval, one subagent reviews the change with references/quick-review.md. It runs on every task and writes nothing outside. You do not need to read that file yourself.
+Right after step 7, before the final approval, two subagents review the change with references/quick-review.md, in parallel and independently. They run on every task and write nothing outside. You do not need to read that file yourself.
 
+- Start both in one message with the same prompt, each with `model: "opus"` and `effort: "high"` (`opus` is the newest Opus, Opus 5.5 today). Neither sees the other's findings.
 - Diff command, run in the directory you worked in: new work `git diff $(git merge-base origin/<base> HEAD)`; continue mode, only this round, `git diff origin/<branch>`. Both include uncommitted changes.
-- The subagent's prompt holds only: the full path of references/quick-review.md, the repo path, the diff command, the path of `<scratch>/criteria.md`, and the levels 🔴 🟠 🟣. Never the plan, your reasoning or what you think is risky.
+- Each subagent's prompt holds only: the full path of references/quick-review.md, the repo path, the diff command, the path of `<scratch>/criteria.md`, and the levels 🔴 🟠 🟣. Never the plan, your reasoning or what you think is risky.
+- Merge the two lists: a finding both report becomes one line, marked «هر دو»; a finding only one reports stays.
 - Check each 🔴 and 🟠 at its `file:line` before showing it. Drop a wrong one and say why in one line.
 - Show the findings in one message. With 🔴 or 🟠 left, one AskUserQuestion (multiSelect) picks which to fix; with more than four, number them in the message and let the user type the numbers. A fix belongs to this change: make it, run step 7's lint and tests again, and it goes into the step 8 commit.
 - A 🟣 product or design question joins the step 8 questions draft. A technical one goes into the same AskUserQuestion.
@@ -158,6 +165,7 @@ A requested change re-shows only the changed draft and asks again.
 ## 12. Clean up and report
 
 - Follow references/principles.md «Clean up»: stop dev servers, close browsers, remove worktrees, return the checkout to the branch it started on.
+- The watch-mode window and server from step 7 close here: stop the server by the PID the browser subagent returned, and close the browser with the browser tools' close tool (Playwright: `browser_close`), loaded alone with ToolSearch.
 - Reply in Persian, short:
 
   ```text

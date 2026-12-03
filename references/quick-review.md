@@ -2,7 +2,7 @@
 
 One brief for every quick review, so they all judge the same way:
 
-- start-task step 7b: a subagent reviews the executor's own change before the final approval.
+- start-task step 7b: two subagents review the executor's own change, in parallel and independently, before the final approval.
 - review-mr, both depths: a subagent reviews the MR while the reviewer runs lint and tests. Full depth may start a second one in parallel for a large or sensitive change.
 
 ## Handing it to a subagent
@@ -14,7 +14,7 @@ The prompt holds only what the review needs. Never pass the implementer's plan, 
 - The acceptance criteria, as a file path.
 - The levels to report.
 
-Use the general-purpose agent type and wait for its result. The subagent writes nothing: no file edit, no git command that changes state, no comment, status, push or job.
+Use the general-purpose agent type, with the model and effort the caller's skill names, and wait for its result. The subagent writes nothing: no file edit, no git command that changes state, no comment, status, push or job.
 
 ## Read
 
