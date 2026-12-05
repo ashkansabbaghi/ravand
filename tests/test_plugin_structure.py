@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = [
     ".claude-plugin/plugin.json",
     ".claude-plugin/marketplace.json",
+    "CHANGELOG.md",
     "scripts/mr_links.py",
     "scripts/deploy_action.py",
     "scripts/mr_position.py",
@@ -53,8 +54,12 @@ RULES: dict[str, list[str]] = {
                                    "با تأیید، کامنت سؤال‌ها", "## 7b. Quick review", "references/quick-review.md",
                                    "<scratch>/criteria.md", "references/browser-test.md",
                                    "mr_summary.py", "/clear", '`model: "sonnet"`',
-                                   '`model: "opus"`', '`effort: "high"`', "«Watch mode»"],
-    "references/browser-test.md": ["## Watch mode", "headless: false", "PID"],
+                                   '`model: "opus"`', '`effort: "high"`', "«Watch mode»", "## 7c. Show the change",
+                                   "«Show mode»", "«Runtime check»", "origin/<base>` in a separate worktree"],
+    "references/browser-test.md": ["## Watch mode", "headless: false", "PID", "## Runtime check",
+                                   "## Show mode", "WebSocket", "صفحه‌ی باز", "خطای اجرا"],
+    "README.md": ["## نسخه‌ها و به‌روزرسانی", "/plugin marketplace update ravand", "/plugin update ravand@ravand"],
+    "scripts/doctor.sh": ["RAVAND_MARKETPLACE_DIR", "/plugin update ravand@ravand"],
     "references/templates/clickup-mr-opened.md": ["### 🔁 تغییرات ریویو اعمال شد"],
     "references/principles.md": ["## Token economy", "tail -n 40"],
     "references/gitlab.md": ["mr_summary.py --list -", "user_has_approved", "sha=<reviewed head_sha>", "--detach"],
@@ -126,6 +131,15 @@ class PluginStructure(unittest.TestCase):
         manifest = json.loads(read(ROOT / ".claude-plugin" / "plugin.json"))
         self.assertEqual(manifest["name"], "ravand")
         self.assertTrue(manifest.get("description", "").strip())
+
+    def test_version_matches_changelog(self):
+        version = json.loads(read(ROOT / ".claude-plugin" / "plugin.json")).get("version", "")
+        self.assertRegex(version, r"^\d+\.\d+\.\d+$")
+        entries = re.findall(r"^## نسخه‌ی (\d+\.\d+\.\d+) \((\d{4}-\d{2}-\d{2})\)$", read(ROOT / "CHANGELOG.md"), re.M)
+        self.assertTrue(entries, "CHANGELOG.md has no «## نسخه‌ی x.y.z (YYYY-MM-DD)» heading")
+        self.assertEqual(entries[0][0], version, "bump plugin.json and add the CHANGELOG entry together")
+        numbers = [tuple(map(int, v.split("."))) for v, _ in entries]
+        self.assertEqual(numbers, sorted(numbers, reverse=True), "CHANGELOG entries must go newest first")
 
     def test_skill_frontmatter(self):
         for skill in sorted((ROOT / "skills").glob("*/SKILL.md")):

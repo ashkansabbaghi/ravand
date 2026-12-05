@@ -1,6 +1,6 @@
 ---
 name: start-task
-description: "Takes a Nipoto ClickUp task from its link to an open merge request: reads the task, its comments, images and existing MRs, writes the acceptance criteria and a plan, asks the open technical questions and drafts the product questions, moves it to in progress and starts the timer, waits for approval, implements, self-tests in a browser window the user watches, has two Opus subagents quick-review the diff and fixes the findings the user picks, then pushes, opens the MR (a Draft while product answers are pending), comments on ClickUp, moves the task and its subtasks to in review and stops the timer. Use when someone runs /ravand:start-task or asks to do, implement, pick up or continue a ClickUp task by its link («این تسک رو انجام بده»، «تسک رو شروع کن»، \"start this task\"), including a task whose review or QA came back. Not for reviewing an MR (review-mr)."
+description: "Takes a Nipoto ClickUp task from its link to an open merge request: reads the task, its comments, images and existing MRs, writes the acceptance criteria and a plan, asks the open technical questions and drafts the product questions, moves it to in progress and starts the timer, waits for approval, implements, self-tests in a browser window the user watches (criteria on screen and runtime errors), has two Opus subagents quick-review the diff and fixes the findings the user picks, opens the finished change in the browser to look at together, then pushes, opens the MR (a Draft while product answers are pending), comments on ClickUp, moves the task and its subtasks to in review and stops the timer. Use when someone runs /ravand:start-task or asks to do, implement, pick up or continue a ClickUp task by its link («این تسک رو انجام بده»، «تسک رو شروع کن»، \"start this task\"), including a task whose review or QA came back. Not for reviewing an MR (review-mr)."
 argument-hint: "<ClickUp task link> [note]"
 ---
 
@@ -8,7 +8,7 @@ argument-hint: "<ClickUp task link> [note]"
 
 From a ClickUp task link to an open MR, a ClickUp comment and the right status. The task is claimed (`in progress` and a running timer) as soon as it is read (step 1b). After that the run stops at two approval points, the path (step 5) and the final preview (step 8); nothing else leaves the machine before its approval. Reply to the user in Persian.
 
-The run itself uses the user's own model. Only the subagents pick theirs: the browser subagent of step 7 uses Sonnet, the two quick reviewers of step 7b use Opus with high effort.
+The run itself uses the user's own model. Only the subagents pick theirs: the browser subagent of steps 7 and 7c uses Sonnet, the two quick reviewers of step 7b use Opus with high effort.
 
 ## Shared files
 
@@ -93,10 +93,11 @@ Send one message, then one AskUserQuestion.
 ## 7. Self-test
 
 - Run the repo's lint, type-check and tests from step 3, each with its output in a log file (references/principles.md «Token economy»). A failure that also happens on `origin/<base>` without your change is not yours: report it, do not fix it.
-- When anything a user sees changed, one subagent checks every visible criterion on screen, briefed as references/browser-test.md «Handing it to a subagent» says, in watch mode (references/browser-test.md «Watch mode»). Start it with `model: "sonnet"`.
+- When the change touches code that runs in the browser (anything but docs, tests, CI or build config), one subagent checks every visible criterion on screen and runs the runtime check (references/browser-test.md «Runtime check») on the pages the change reaches. Brief it as references/browser-test.md «Handing it to a subagent» says, in watch mode (references/browser-test.md «Watch mode»). Start it with `model: "sonnet"`. A change no user sees (a store, an action) still gets this run, with no criterion to check on screen.
 - Just before it starts, tell the user in one line that a Chrome window is opening on their screen and the local address the app will run on, so they can watch the test.
 - A criterion it reports as failed is fixed here and checked again the same way; that run reuses the server and window the first one left open.
-- The window and the dev server stay open until the user answers step 8, so they can check the screen themselves. Then step 12 closes them; when the run stops at step 8, close them the same way.
+- A runtime error it reports is judged like a failing test: when it points at changed code, or does not happen on `origin/<base>`, it is yours, so fix it and run the check again. When it is not clear, open the same page on `origin/<base>` in a separate worktree with the same subagent; an error that happens there too is reported, not fixed.
+- The window and the dev server stay open for step 7c and until the user answers step 8. Then step 12 closes them; when the run stops at step 8, close them the same way.
 - The severity review comes next, in step 7b. The full review stays with `/ravand:review-mr`.
 - List every criterion or path you did not test, with the reason. It goes in the final report only, never in the MR or on ClickUp.
 
@@ -113,11 +114,21 @@ Right after step 7, before the final approval, two subagents review the change w
 - A 🟣 product or design question joins the step 8 questions draft. A technical one goes into the same AskUserQuestion.
 - Nothing found: no question. Step 8 says «ریویوی سریع: ایرادی پیدا نشد».
 
+## 7c. Show the change
+
+After step 7b and its fixes, before the final approval, open the finished change in the browser so the user and you look at it together.
+
+- Runs when anything a user sees changed. Otherwise skip it and say in one line that there is nothing to show on screen.
+- Start the step 7 browser subagent again with `model: "sonnet"`, in show mode (references/browser-test.md «Show mode»), with the address and PID of the server and window step 7 left open. Name the criteria a step 7b fix touched, so it checks them again.
+- A criterion or runtime error it reports is handled as in step 7, then this step runs again.
+- Show its «صفحه‌ی باز» and «برای دیدن» lines to the user as they are, in one short message, then go to step 8. The window stays on that screen while the user answers.
+
 ## 8. Final approval
 
 Run persian-voice's checker on every Persian draft and fix every error. Then send one message with everything below and one AskUserQuestion whose answer covers steps 9 to 11 (approve, approve with changes, stop):
 
 - Files committed (paths) and files left out (with the reason).
+- The runtime check (step 7): the errors fixed, and the ones left because they also happen on `origin/<base>`.
 - The quick review (step 7b): the findings fixed, and the ones left with their reason.
 - The commit message.
 - MR target branch: asked again with the step 5 base as the first option, never assumed.
@@ -165,7 +176,7 @@ A requested change re-shows only the changed draft and asks again.
 ## 12. Clean up and report
 
 - Follow references/principles.md «Clean up»: stop dev servers, close browsers, remove worktrees, return the checkout to the branch it started on.
-- The watch-mode window and server from step 7 close here: stop the server by the PID the browser subagent returned, and close the browser with the browser tools' close tool (Playwright: `browser_close`), loaded alone with ToolSearch.
+- The window and server from steps 7 and 7c close here: stop the server by the PID the browser subagent returned, and close the browser with the browser tools' close tool (Playwright: `browser_close`), loaded alone with ToolSearch.
 - Reply in Persian, short:
 
   ```text
@@ -174,6 +185,7 @@ A requested change re-shows only the changed draft and asks again.
   - وضعیت تسک: `<status>`، ساب‌تسک‌ها: <چندتا به in review رفتند، یا «تغییری نکرد»>
   - زمان: <مدت ثبت‌شده‌ی تایمر>؛ Sprint Point را دستی بزنید
   - تست نشد: <مورد و دلیل، یا «همه‌چیز تست شد»>
+  - خطای اجرا: <چند خطا پیدا و درست شد، خطایی که روی برنچ مقصد هم بود، یا «خطایی دیده نشد»>
   - ریویوی سریع: <چند ایراد پیدا شد و چندتا درست شد، یا «ایرادی پیدا نشد»>
   - منتظر جواب محصول: <بخش و لینک کامنت سؤال، یا «چیزی نیست»>
   - تسک بعدی: اول `/clear` بزنید تا کانتکست این تسک دوباره فرستاده نشود

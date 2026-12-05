@@ -1,6 +1,6 @@
 ---
 name: ravand-doctor
-description: "Checks that this machine can run ravand: glab logged in to git.services.iranpage.net with a token that can approve and comment on MRs, the ClickUp connector, Python 3 and the optional persian-voice checker, and says how to fix what is missing. Use when someone runs /ravand:ravand-doctor, has just installed ravand, or a ravand step failed with 401, 403 or missing ClickUp tools."
+description: "Checks that this machine can run ravand: glab logged in to git.services.iranpage.net with a token that can approve and comment on MRs, the ClickUp connector, Python 3, the optional persian-voice checker and whether a newer ravand version is out, and says how to fix what is missing. Use when someone runs /ravand:ravand-doctor, has just installed ravand, or a ravand step failed with 401, 403 or missing ClickUp tools."
 ---
 
 # ravand doctor
@@ -37,6 +37,7 @@ Answer in Persian, one line per check, with the fix for each WARN and FAIL. Exam
 - کلیک‌آپ: ابزارها در جلسه هستند و فضای کاری در دسترس است.
 - پایتون: نسخه‌ی ۳.۱۲، کافی است.
 - بررسی‌کننده‌ی فارسی: نصب است.
+- نسخه‌ی ravand: نسخه‌ی 0.4.0 نصب است و 0.5.0 آمده. دستور `/plugin marketplace update ravand` و بعد `/plugin update ravand@ravand` را بزنید و Claude Code را دوباره باز کنید.
 ```
 
 End with one line: ready to use, or the first thing to fix.

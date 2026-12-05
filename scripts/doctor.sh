@@ -59,6 +59,38 @@ else
   fail "python3" "install Python 3.10 or newer"
 fi
 
+# Installed version against the newest one in the marketplace clone's remote. A plugin installed
+# from the Organization library or run with --plugin-dir has no clone, so only its version is shown.
+plugin_root=$(cd "$(dirname "$0")/.." && pwd)
+market=${RAVAND_MARKETPLACE_DIR:-$HOME/.claude/plugins/marketplaces/ravand}
+read_version() { python3 -c 'import sys,json
+try: print(json.load(sys.stdin).get("version",""))
+except Exception: print("")' 2>/dev/null; }
+installed=$(read_version < "$plugin_root/.claude-plugin/plugin.json")
+if [ -z "$installed" ]; then
+  warn "ravand version" "could not read .claude-plugin/plugin.json of the installed plugin"
+elif git -C "$market" rev-parse --git-dir >/dev/null 2>&1; then
+  run_limited() { if command -v timeout >/dev/null 2>&1; then timeout 20 "$@"; else "$@"; fi; }
+  if GIT_TERMINAL_PROMPT=0 GIT_SSH_COMMAND="ssh -o BatchMode=yes -o ConnectTimeout=5" \
+      run_limited git -C "$market" fetch --quiet origin >/dev/null 2>&1; then
+    upstream=$(git -C "$market" rev-parse --abbrev-ref '@{upstream}' 2>/dev/null || echo origin/HEAD)
+    latest=$(git -C "$market" show "$upstream:.claude-plugin/plugin.json" 2>/dev/null | read_version)
+    if [ -z "$latest" ]; then
+      warn "ravand $installed" "could not read the newest version from the marketplace repo"
+    elif python3 -c 'import sys
+v = lambda s: tuple(int(p) for p in s.split("."))
+sys.exit(0 if v(sys.argv[1]) > v(sys.argv[2]) else 1)' "$latest" "$installed" 2>/dev/null; then
+      warn "ravand $installed" "version $latest is out; run /plugin marketplace update ravand, then /plugin update ravand@ravand, and restart Claude Code"
+    else
+      ok "ravand $installed (latest)"
+    fi
+  else
+    warn "ravand $installed" "could not reach the marketplace repo to check for a newer version"
+  fi
+else
+  ok "ravand $installed"
+fi
+
 checker=$(find "$HOME/.claude/plugins" -path '*persian-voice*' -name check_persian.py -print -quit 2>/dev/null)
 if [ -n "$checker" ]; then
   ok "persian-voice checker"
