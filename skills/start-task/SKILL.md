@@ -60,7 +60,7 @@ Check these before planning. In each one, work continues on the existing MR bran
 
 - Read the repo's CLAUDE.md (and the nested ones in folders you will touch), its project skills under `.claude/skills/`, its `references/`, the lint config, the `scripts` in package.json and the commitlint config. A project skill that says it runs first on every task runs now.
 - Note the lint, type-check and test commands for step 7.
-- Branch name: `git fetch origin --prune`, then `git branch -r --sort=-committerdate | head -20`, and copy the pattern most recent branches use. For example tl-panel uses `<MMDD>-<task-id>-<slug>`, other repos `fix/…` and `feature/…`. When part of the pattern is unclear (which date, which prefix), ask in step 5.
+- Branch name: `git fetch origin --prune`, then `git branch -r --sort=-committerdate | head -20`, and copy the prefix style most recent branches use: tl-panel `<MMDD>-<slug>`, other repos `fix/…` and `feature/…`. Never put the ClickUp task id or custom id (for example `DEV-2474`) in the branch name, even when recent branches carry one: after the prefix comes only a short English slug of the change (`fix/withdraw-otp-timeout`). When part of the pattern is unclear (which date, which prefix), ask in step 5.
 - MR title style: copy it from the repo's recent MRs (`glab mr list --merged --per-page 10`).
 
 ## 4. Plan
